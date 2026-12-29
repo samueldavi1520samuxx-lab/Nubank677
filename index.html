@@ -1,0 +1,1542 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Conta Digital</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome para ícones -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Fonte Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        nuPurple: '#820AD1',
+                        nuPurpleDark: '#6A06AC',
+                        nuPurpleLight: '#9B30E2',
+                        nuGray: '#F0F1F5',
+                        nuText: '#111111',
+                        nuTextMuted: '#71717A',
+                        nuGreen: '#16A34A',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Esconde a barra de rolagem mantendo a funcionalidade */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Efeito de toque */
+        .tap-highlight-transparent {
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Animação suave para modais e abas */
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        /* Esqueleto de saldo oculto */
+        .hidden-balance {
+            background-color: #E4E4E7;
+            color: transparent !important;
+            border-radius: 6px;
+            user-select: none;
+            display: inline-block;
+            min-width: 120px;
+            line-height: 1.2;
+        }
+        .hidden-balance-sm {
+            background-color: #E4E4E7;
+            color: transparent !important;
+            border-radius: 4px;
+            user-select: none;
+            display: inline-block;
+            min-width: 80px;
+        }
+        /* Fundo adaptativo para desktop parecer um celular */
+        body {
+            background-color: #E5E7EB;
+        }
+    </style>
+</head>
+<body class="font-sans text-nuText antialiased flex justify-center min-h-screen tap-highlight-transparent">
+
+    <!-- Container do App (Simula tela mobile no desktop, ocupa 100% no mobile) -->
+    <div class="w-full max-w-[430px] bg-white min-h-screen shadow-2xl relative flex flex-col overflow-x-hidden pb-24">
+        
+        <!-- Conteúdo Principal (Abas) -->
+        <main id="main-content" class="flex-1">
+            
+            <!-- ABA 1: INÍCIO (HOME) -->
+            <div id="tab-home" class="tab-section">
+                <!-- Cabeçalho Roxo -->
+                <header class="bg-nuPurple text-white pt-10 pb-6 px-6">
+                    <div class="flex justify-between items-center mb-7">
+                        <!-- Ícone Perfil -->
+                        <button onclick="showToast('Perfil de usuário aberto')" class="w-12 h-12 rounded-full bg-nuPurpleLight flex items-center justify-center relative active:scale-95 transition">
+                            <i class="fa-regular fa-user text-xl"></i>
+                            <span class="w-2.5 h-2.5 bg-white rounded-full absolute top-2 right-2 border-2 border-nuPurple"></span>
+                        </button>
+                        <!-- Ações Direita -->
+                        <div class="flex items-center gap-4">
+                            <button onclick="toggleBalance()" id="btn-eye" class="p-1 active:scale-90 transition" aria-label="Ocultar ou mostrar saldo">
+                                <i class="fa-regular fa-eye text-xl"></i>
+                            </button>
+                            <button onclick="showToast('Central de Ajuda aberta')" class="p-1 active:scale-90 transition" aria-label="Ajuda">
+                                <i class="fa-regular fa-circle-question text-xl"></i>
+                            </button>
+                            <button onclick="showToast('Convide amigos para o app')" class="p-1 active:scale-90 transition" aria-label="Convidar">
+                                <i class="fa-regular fa-envelope text-xl"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <h1 id="user-greeting" onclick="openEditModal()" class="text-lg font-semibold tracking-tight cursor-pointer">Olá, Usuário</h1>
+                </header>
+
+                <!-- Seção Conta -->
+                <section class="px-6 py-5 border-b border-gray-100 cursor-pointer active:bg-gray-50 transition" onclick="openStatementModal()">
+                    <div class="flex justify-between items-center mb-2">
+                        <h2 class="text-lg font-semibold">Conta</h2>
+                        <i class="fa-solid fa-chevron-right text-nuTextMuted text-sm"></i>
+                    </div>
+                    <p id="account-balance" class="text-2xl font-bold tracking-tight transition-all duration-200">R$ 2.450,80</p>
+                </section>
+
+                <!-- Carrossel de Ações Rápidas -->
+                <section class="py-4">
+                    <div class="flex overflow-x-auto no-scrollbar gap-3 px-6 pb-2">
+                        <!-- Área Pix -->
+                        <button onclick="openPixModal()" class="flex flex-col items-center gap-2 min-w-[76px] active:scale-95 transition">
+                            <div class="w-[70px] h-[70px] rounded-full bg-nuGray flex items-center justify-center relative">
+                                <i class="fa-brands fa-pix text-2xl text-nuText"></i>
+                            </div>
+                            <span class="text-xs font-semibold text-center leading-tight">Área Pix</span>
+                        </button>
+                        <!-- Pagar -->
+                        <button onclick="showToast('Leitor de código de barras aberto')" class="flex flex-col items-center gap-2 min-w-[76px] active:scale-95 transition">
+                            <div class="w-[70px] h-[70px] rounded-full bg-nuGray flex items-center justify-center">
+                                <i class="fa-solid fa-barcode text-xl text-nuText"></i>
+                            </div>
+                            <span class="text-xs font-semibold text-center leading-tight">Pagar</span>
+                        </button>
+                        <!-- Pegar emprestado -->
+                        <button onclick="showToast('Você tem R$ 15.000 pré-aprovado')" class="flex flex-col items-center gap-2 min-w-[76px] active:scale-95 transition">
+                            <div class="w-[70px] h-[70px] rounded-full bg-nuGray flex items-center justify-center relative">
+                                <i class="fa-solid fa-hand-holding-dollar text-xl text-nuText"></i>
+                                <span class="bg-nuPurple text-white text-[9px] font-bold px-1.5 py-0.5 rounded absolute -bottom-1 whitespace-nowrap">R$ 15 mil</span>
+                            </div>
+                            <span class="text-xs font-semibold text-center leading-tight mt-0.5">Pegar<br>emprestado</span>
+                        </button>
+                        <!-- Transferir -->
+                        <button onclick="openPixModal()" class="flex flex-col items-center gap-2 min-w-[76px] active:scale-95 transition">
+                            <div class="w-[70px] h-[70px] rounded-full bg-nuGray flex items-center justify-center">
+                                <i class="fa-solid fa-money-bill-transfer text-xl text-nuText"></i>
+                            </div>
+                            <span class="text-xs font-semibold text-center leading-tight">Transferir</span>
+                        </button>
+                        <!-- Depositar -->
+                        <button onclick="openDepositModal()" class="flex flex-col items-center gap-2 min-w-[76px] active:scale-95 transition">
+                            <div class="w-[70px] h-[70px] rounded-full bg-nuGray flex items-center justify-center">
+                                <i class="fa-solid fa-arrow-down-to-bracket text-xl text-nuText fa-rotate-270"></i>
+                                <i class="fa-solid fa-circle-arrow-down text-xl text-nuText"></i>
+                            </div>
+                            <span class="text-xs font-semibold text-center leading-tight">Depositar</span>
+                        </button>
+                        <!-- Recarga de celular -->
+                        <button onclick="showToast('Recarga de celular disponível')" class="flex flex-col items-center gap-2 min-w-[76px] active:scale-95 transition">
+                            <div class="w-[70px] h-[70px] rounded-full bg-nuGray flex items-center justify-center">
+                                <i class="fa-solid fa-mobile-screen text-xl text-nuText"></i>
+                            </div>
+                            <span class="text-xs font-semibold text-center leading-tight">Recarga de<br>celular</span>
+                        </button>
+                        <!-- Caixinhas -->
+                        <button onclick="switchTab('invest')" class="flex flex-col items-center gap-2 min-w-[76px] active:scale-95 transition">
+                            <div class="w-[70px] h-[70px] rounded-full bg-nuGray flex items-center justify-center">
+                                <i class="fa-solid fa-box-archive text-xl text-nuText"></i>
+                            </div>
+                            <span class="text-xs font-semibold text-center leading-tight">Caixinhas</span>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Botão Meus Cartões -->
+                <section class="px-6 py-2">
+                    <button onclick="openCardsModal()" class="w-full bg-nuGray rounded-xl p-4 flex items-center gap-4 active:bg-gray-200 transition">
+                        <i class="fa-regular fa-credit-card text-xl"></i>
+                        <span class="font-semibold text-sm">Meus cartões</span>
+                    </button>
+                </section>
+
+                <!-- Botão Cartão Virtual -->
+                <section class="px-6 py-1">
+                    <button onclick="openVirtualCardModal()" class="w-full bg-purple-50 border border-purple-100 rounded-xl p-4 flex items-center justify-between active:bg-purple-100 transition">
+                        <div class="flex items-center gap-4">
+                            <i class="fa-solid fa-wand-magic-sparkles text-nuPurple text-lg"></i>
+                            <span class="font-semibold text-sm text-nuPurple">Cartão virtual</span>
+                        </div>
+                        <span class="text-[10px] font-bold uppercase bg-nuPurple text-white px-2 py-0.5 rounded-full">Novo</span>
+                    </button>
+                </section>
+
+                <!-- Banner Informativo (Carrossel) -->
+                <section class="py-4">
+                    <div class="flex overflow-x-auto no-scrollbar gap-3 px-6">
+                        <div onclick="showToast('Empréstimo com condições especiais')" class="min-w-[270px] bg-nuGray rounded-xl p-4 text-sm leading-snug cursor-pointer active:bg-gray-200 transition">
+                            Você tem até <span id="loan-banner-value" class="text-nuPurple font-semibold">R$ 15.000,00</span> disponíveis para empréstimo.
+                        </div>
+                        <div onclick="switchTab('invest')" class="min-w-[270px] bg-nuGray rounded-xl p-4 text-sm leading-snug cursor-pointer active:bg-gray-200 transition">
+                            <span class="text-nuPurple font-semibold">Novidade!</span> Guarde dinheiro nas Caixinhas rendendo 100% do CDI.
+                        </div>
+                    </div>
+                </section>
+
+                <hr class="border-gray-100 border-[1.5px]">
+
+                <!-- Seção Cartão de Crédito -->
+                <section class="px-6 py-5 border-b-[2px] border-gray-100">
+                    <div class="flex justify-between items-center mb-3 cursor-pointer" onclick="openCardsModal()">
+                        <div class="flex flex-col gap-1">
+                            <i class="fa-regular fa-credit-card text-xl mb-1"></i>
+                            <h2 class="text-lg font-semibold">Cartão de crédito</h2>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-nuTextMuted text-sm"></i>
+                    </div>
+                    <p class="text-sm text-nuTextMuted font-medium mb-1">Fatura atual</p>
+                    <p id="card-invoice" class="text-2xl font-bold tracking-tight mb-1">R$ 842,35</p>
+                    <p class="text-sm text-nuTextMuted mb-4">Limite disponível de <span id="card-limit" class="font-medium text-nuTextMuted">R$ 4.157,65</span></p>
+                    
+                    <button onclick="openPayInvoiceModal()" class="bg-nuGray hover:bg-gray-200 text-nuText font-semibold text-sm px-5 py-2.5 rounded-full active:scale-95 transition">
+                        Pagar fatura
+                    </button>
+                </section>
+
+                <!-- Seção Acompanhe também -->
+                <section class="px-6 py-5 border-b-[2px] border-gray-100">
+                    <h2 class="text-lg font-semibold mb-4">Acompanhe também</h2>
+                    <button onclick="showToast('Assistente de Pagamentos configurado')" class="w-full bg-nuGray rounded-xl p-4 flex items-center gap-4 active:bg-gray-200 transition">
+                        <div class="w-8 h-8 rounded-full flex items-center justify-center bg-white shadow-sm">
+                            <i class="fa-solid fa-arrows-rotate text-nuText"></i>
+                        </div>
+                        <span class="font-semibold text-sm">Assistente de pagamentos</span>
+                    </button>
+                </section>
+
+                <!-- Seção Descubra mais -->
+                <section class="py-5">
+                    <h2 class="text-lg font-semibold px-6 mb-4">Descubra mais</h2>
+                    <div class="flex overflow-x-auto no-scrollbar gap-4 px-6 pb-2">
+                        <!-- Card 1 -->
+                        <div class="min-w-[235px] bg-nuGray rounded-xl overflow-hidden flex flex-col">
+                            <div class="h-28 bg-gradient-to-br from-nuPurple to-purple-400 flex items-center justify-center text-white">
+                                <i class="fa-solid fa-shield-heart text-4xl"></i>
+                            </div>
+                            <div class="p-4 flex flex-col flex-1 justify-between">
+                                <div>
+                                    <h3 class="font-semibold text-sm mb-1">Seguro de Vida</h3>
+                                    <p class="text-xs text-nuTextMuted leading-relaxed mb-4">Um seguro simples e que cabe no bolso para proteger quem você ama.</p>
+                                </div>
+                                <button onclick="showToast('Conhecendo o Seguro de Vida')" class="bg-nuPurple text-white text-xs font-semibold px-4 py-2 rounded-full self-start active:scale-95 transition">Conhecer</button>
+                            </div>
+                        </div>
+                        <!-- Card 2 -->
+                        <div class="min-w-[235px] bg-nuGray rounded-xl overflow-hidden flex flex-col">
+                            <div class="h-28 bg-gradient-to-br from-indigo-600 to-nuPurple flex items-center justify-center text-white">
+                                <i class="fa-solid fa-mobile-retro text-4xl"></i>
+                            </div>
+                            <div class="p-4 flex flex-col flex-1 justify-between">
+                                <div>
+                                    <h3 class="font-semibold text-sm mb-1">Celular Seguro</h3>
+                                    <p class="text-xs text-nuTextMuted leading-relaxed mb-4">100% você, 0% preocupação com roubo ou furto.</p>
+                                </div>
+                                <button onclick="showToast('Conhecendo o Celular Seguro')" class="bg-nuPurple text-white text-xs font-semibold px-4 py-2 rounded-full self-start active:scale-95 transition">Conhecer</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- ABA 2: INVESTIMENTOS E PLANEJAMENTO ($) -->
+            <div id="tab-invest" class="tab-section hidden">
+                <header class="bg-nuPurple text-white pt-10 pb-6 px-6 flex justify-between items-center">
+                    <button onclick="switchTab('home')" class="w-10 h-10 rounded-full bg-nuPurpleLight flex items-center justify-center">
+                        <i class="fa-regular fa-user text-lg"></i>
+                    </button>
+                    <h1 class="text-lg font-semibold">Planejamento</h1>
+                    <button onclick="toggleBalance()" class="p-1">
+                        <i class="fa-regular fa-eye text-xl"></i>
+                    </button>
+                </header>
+
+                <section class="px-6 py-6 border-b-[2px] border-gray-100">
+                    <p class="text-sm text-nuTextMuted mb-1">Total em Caixinhas e Investimentos</p>
+                    <p id="total-invested" class="text-3xl font-bold tracking-tight mb-2">R$ 5.800,00</p>
+                    <p class="text-xs font-semibold text-nuGreen flex items-center gap-1">
+                        <i class="fa-solid fa-arrow-trend-up"></i> Rendendo +R$ 54,12 este mês
+                    </p>
+                </section>
+
+                <!-- Caixinhas -->
+                <section class="px-6 py-5 space-y-4">
+                    <h2 class="text-lg font-semibold">Suas Caixinhas</h2>
+                    <div onclick="openBoxDeposit('Reserva de Emergência')" class="bg-nuGray rounded-2xl p-4 flex items-center justify-between cursor-pointer active:bg-gray-200 transition">
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 rounded-xl bg-purple-100 text-nuPurple flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-shield-halved"></i>
+                            </div>
+                            <div>
+                                <p class="font-semibold text-sm">Reserva de Emergência</p>
+                                <p class="text-xs text-nuTextMuted">100% do CDI • Liquidez diária</p>
+                            </div>
+                        </div>
+                        <p id="box-1-value" class="font-bold text-sm">R$ 3.500,00</p>
+                    </div>
+                    <div onclick="openBoxDeposit('Viagem dos Sonhos')" class="bg-nuGray rounded-2xl p-4 flex items-center justify-between cursor-pointer active:bg-gray-200 transition">
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-plane-departure"></i>
+                            </div>
+                            <div>
+                                <p class="font-semibold text-sm">Viagem dos Sonhos</p>
+                                <p class="text-xs text-nuTextMuted">100% do CDI</p>
+                            </div>
+                        </div>
+                        <p id="box-2-value" class="font-bold text-sm">R$ 2.300,00</p>
+                    </div>
+                </section>
+            </div>
+
+            <!-- ABA 3: SHOPPING -->
+            <div id="tab-shop" class="tab-section hidden">
+                <header class="bg-nuPurple text-white pt-10 pb-6 px-6 flex justify-between items-center">
+                    <button onclick="switchTab('home')" class="w-10 h-10 rounded-full bg-nuPurpleLight flex items-center justify-center">
+                        <i class="fa-regular fa-user text-lg"></i>
+                    </button>
+                    <h1 class="text-lg font-semibold">Shopping</h1>
+                    <div class="w-10"></div>
+                </header>
+
+                <section class="px-6 py-6">
+                    <div class="bg-purple-50 border border-purple-100 rounded-2xl p-4 mb-6 flex justify-between items-center">
+                        <div>
+                            <p class="text-xs text-nuTextMuted font-medium">Cashback acumulado</p>
+                            <p id="shop-cashback" class="text-xl font-bold text-nuPurple">R$ 18,40</p>
+                        </div>
+                        <i class="fa-solid fa-gift text-2xl text-nuPurple"></i>
+                    </div>
+                    <h2 class="text-lg font-semibold mb-3">Destaques</h2>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div onclick="showToast('Cashback de 5% ativado!')" class="bg-nuGray rounded-2xl p-4 text-center cursor-pointer active:scale-95 transition">
+                            <i class="fa-solid fa-headphones text-2xl text-nuPurple mb-2"></i>
+                            <p class="font-semibold text-sm">Eletrônicos</p>
+                            <p class="text-xs text-nuGreen font-semibold">Até 5% de volta</p>
+                        </div>
+                        <div onclick="showToast('Cashback de 8% ativado!')" class="bg-nuGray rounded-2xl p-4 text-center cursor-pointer active:scale-95 transition">
+                            <i class="fa-solid fa-shirt text-2xl text-nuPurple mb-2"></i>
+                            <p class="font-semibold text-sm">Moda</p>
+                            <p class="text-xs text-nuGreen font-semibold">Até 8% de volta</p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+
+        <!-- Barra de Navegação Inferior (Floating Bottom Nav estilo Nubank) -->
+        <nav class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-white/95 backdrop-blur-md shadow-xl border border-gray-100 rounded-full px-3 py-2 flex items-center gap-2 z-40">
+            <button onclick="switchTab('home')" id="nav-home" class="w-14 h-11 rounded-full bg-purple-100 text-nuPurple flex items-center justify-center transition-all">
+                <i class="fa-solid fa-arrow-right-arrow-left text-lg fa-rotate-90"></i>
+            </button>
+            <button onclick="switchTab('invest')" id="nav-invest" class="w-14 h-11 rounded-full text-nuTextMuted flex items-center justify-center transition-all">
+                <i class="fa-solid fa-dollar-sign text-lg"></i>
+            </button>
+            <button onclick="switchTab('shop')" id="nav-shop" class="w-14 h-11 rounded-full text-nuTextMuted flex items-center justify-center transition-all">
+                <i class="fa-solid fa-bag-shopping text-lg"></i>
+            </button>
+        </nav>
+
+        <!-- ================= MODAIS ================= -->
+
+        <!-- Modal: Área Pix / Transferência -->
+        <div id="modal-pix" class="fixed inset-0 bg-black/50 z-50 hidden flex-col justify-end items-center">
+            <div class="w-full max-w-[430px] bg-white rounded-t-3xl p-6 animate-slide-up">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold flex items-center gap-2"><i class="fa-brands fa-pix text-nuPurple"></i> Área Pix</h3>
+                    <button onclick="closeModal('modal-pix')" class="w-8 h-8 rounded-full bg-nuGray flex items-center justify-center">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <p class="text-sm text-nuTextMuted mb-4">Envie dinheiro instantaneamente sem taxas.</p>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="text-xs font-semibold text-nuTextMuted">Nome completo do destinatário</label>
+                        <input type="text" id="pix-recipient-name" placeholder="Ex: Maria Oliveira Silva" class="w-full mt-1 p-3 bg-nuGray rounded-xl outline-none focus:ring-2 focus:ring-nuPurple text-sm font-medium">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-nuTextMuted">Chave Pix (CPF, e-mail, celular ou aleatória)</label>
+                        <input type="text" id="pix-key" placeholder="Ex: maria@email.com" class="w-full mt-1 p-3 bg-nuGray rounded-xl outline-none focus:ring-2 focus:ring-nuPurple text-sm font-medium">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-nuTextMuted">Valor da transferência (R$)</label>
+                        <input type="number" id="pix-amount" placeholder="0,00" step="0.01" min="0.01" class="w-full mt-1 p-3 bg-nuGray rounded-xl outline-none focus:ring-2 focus:ring-nuPurple text-xl font-bold">
+                    </div>
+                    <button onclick="executePix()" class="w-full bg-nuPurple text-white font-semibold py-3.5 rounded-full active:scale-95 transition mt-2">
+                        Transferir agora
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal: Depositar na Conta -->
+        <div id="modal-deposit" class="fixed inset-0 bg-black/50 z-50 hidden flex-col justify-end items-center">
+            <div class="w-full max-w-[430px] bg-white rounded-t-3xl p-6 animate-slide-up">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold">Depositar</h3>
+                    <button onclick="closeModal('modal-deposit')" class="w-8 h-8 rounded-full bg-nuGray flex items-center justify-center">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <div class="space-y-4">
+                    <div>
+                        <label class="text-xs font-semibold text-nuTextMuted">Quanto você quer depositar? (R$)</label>
+                        <input type="number" id="deposit-amount" placeholder="100,00" step="0.01" min="1" class="w-full mt-1 p-3 bg-nuGray rounded-xl outline-none focus:ring-2 focus:ring-nuPurple text-xl font-bold">
+                    </div>
+                    <button onclick="executeDeposit()" class="w-full bg-nuPurple text-white font-semibold py-3.5 rounded-full active:scale-95 transition">
+                        Confirmar depósito simulado
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal: Extrato da Conta -->
+        <div id="modal-statement" class="fixed inset-0 bg-black/50 z-50 hidden flex-col justify-end items-center">
+            <div class="w-full max-w-[430px] bg-white rounded-t-3xl p-6 animate-slide-up max-h-[85vh] flex flex-col">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold">Histórico da Conta</h3>
+                    <button onclick="closeModal('modal-statement')" class="w-8 h-8 rounded-full bg-nuGray flex items-center justify-center">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <p class="text-xs text-nuTextMuted">Toque para ver ou editar o comprovante.</p>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="exportBankAsZip()" class="px-2.5 py-1 rounded-full bg-nuPurple text-white text-[11px] font-semibold active:scale-95 transition" title="Baixar banco em ZIP">
+                            <i class="fa-solid fa-file-zipper mr-1"></i>ZIP
+                        </button>
+                        <button onclick="exportReceiptsDB()" class="px-2.5 py-1 rounded-full bg-nuGray text-[11px] font-semibold active:scale-95 transition" title="Exportar backup">
+                            <i class="fa-solid fa-download mr-1"></i>Backup
+                        </button>
+                        <button onclick="document.getElementById('import-db-input').click()" class="px-2.5 py-1 rounded-full bg-nuGray text-[11px] font-semibold active:scale-95 transition" title="Importar backup">
+                            <i class="fa-solid fa-upload mr-1"></i>Importar
+                        </button>
+                        <input type="file" id="import-db-input" accept=".json" class="hidden" onchange="importReceiptsDB(event)">
+                    </div>
+                </div>
+                <p id="db-status" class="text-[11px] text-nuGreen font-medium mb-2 flex items-center gap-1">
+                    <i class="fa-solid fa-database"></i> <span>Banco de dados local conectado</span>
+                </p>
+                <div id="transactions-list" class="overflow-y-auto no-scrollbar space-y-4 pr-1 pb-6">
+                    <!-- Preenchido via JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal: Pagar Fatura -->
+        <div id="modal-invoice" class="fixed inset-0 bg-black/50 z-50 hidden flex-col justify-end items-center">
+            <div class="w-full max-w-[430px] bg-white rounded-t-3xl p-6 animate-slide-up">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold">Pagar fatura</h3>
+                    <button onclick="closeModal('modal-invoice')" class="w-8 h-8 rounded-full bg-nuGray flex items-center justify-center">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <p class="text-sm text-nuTextMuted mb-1">Valor da fatura atual</p>
+                <p id="modal-invoice-value" class="text-3xl font-bold mb-6">R$ 842,35</p>
+                <button onclick="executePayInvoice()" class="w-full bg-nuPurple text-white font-semibold py-3.5 rounded-full active:scale-95 transition">
+                    Pagar com saldo da conta
+                </button>
+            </div>
+        </div>
+
+        <!-- Modal: Meus Cartões -->
+        <div id="modal-cards" class="fixed inset-0 bg-black/50 z-50 hidden flex-col justify-end items-center">
+            <div class="w-full max-w-[430px] bg-white rounded-t-3xl p-6 animate-slide-up">
+                <div class="flex justify-between items-center mb-5">
+                    <h3 class="text-xl font-bold">Meus cartões</h3>
+                    <button onclick="closeModal('modal-cards')" class="w-8 h-8 rounded-full bg-nuGray flex items-center justify-center">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <div class="w-full rounded-2xl bg-gradient-to-br from-nuPurple to-nuPurpleDark text-white p-6 shadow-lg mb-4">
+                    <div class="flex justify-between items-center mb-8">
+                        <span class="text-xs font-semibold uppercase tracking-widest opacity-80">Cartão Físico</span>
+                        <i class="fa-solid fa-wifi rotate-90 opacity-80"></i>
+                    </div>
+                    <p id="card-holder-name" class="text-sm font-semibold uppercase tracking-wide">Usuário</p>
+                </div>
+                <button onclick="closeModal('modal-cards'); openVirtualCardModal();" class="w-full bg-purple-50 text-nuPurple font-semibold py-3.5 rounded-full active:scale-95 transition">
+                    Ver cartão virtual
+                </button>
+            </div>
+        </div>
+
+        <!-- Modal: Cartão Virtual Roxo -->
+        <div id="modal-virtual-card" class="fixed inset-0 bg-black/50 z-50 hidden flex-col justify-end items-center">
+            <div class="w-full max-w-[430px] bg-white rounded-t-3xl p-6 animate-slide-up">
+                <div class="flex justify-between items-center mb-5">
+                    <h3 class="text-xl font-bold flex items-center gap-2">
+                        <i class="fa-solid fa-wand-magic-sparkles text-nuPurple"></i> Cartão virtual
+                    </h3>
+                    <button onclick="closeModal('modal-virtual-card')" class="w-8 h-8 rounded-full bg-nuGray flex items-center justify-center">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <!-- Cartão Roxo -->
+                <div class="w-full rounded-2xl bg-gradient-to-br from-[#9B30E2] via-nuPurple to-[#4A007F] text-white p-6 shadow-xl mb-5 relative overflow-hidden">
+                    <div class="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-white/10"></div>
+                    <div class="absolute -left-10 -bottom-10 w-36 h-36 rounded-full bg-white/10"></div>
+                    <div class="flex justify-between items-center mb-6 relative z-10">
+                        <div class="w-10 h-7 rounded-md bg-gradient-to-br from-yellow-200 to-yellow-500 opacity-90"></div>
+                        <i class="fa-solid fa-wifi rotate-90 text-white/80 text-lg"></i>
+                    </div>
+                    <p id="virtual-card-number" class="text-lg font-bold tracking-[0.18em] mb-5 relative z-10">5432 8765 1098 4321</p>
+                    <div class="flex justify-between items-end relative z-10">
+                        <div>
+                            <p class="text-[10px] uppercase opacity-70">Titular</p>
+                            <p id="virtual-card-holder" class="text-xs font-semibold uppercase tracking-wide">USUÁRIO</p>
+                        </div>
+                        <div class="flex gap-4">
+                            <div>
+                                <p class="text-[10px] uppercase opacity-70">Validade</p>
+                                <p id="virtual-card-exp" class="text-xs font-semibold">12/30</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] uppercase opacity-70">CVV</p>
+                                <p id="virtual-card-cvv" class="text-xs font-semibold">482</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="copyVirtualCardNumber()" class="w-full bg-nuPurple text-white font-semibold py-3 rounded-full text-sm active:scale-95 transition">
+                        <i class="fa-regular fa-copy mr-1"></i> Copiar número
+                    </button>
+                    <button onclick="generateNewVirtualCard()" class="w-full bg-nuGray text-nuText font-semibold py-3 rounded-full text-sm active:scale-95 transition">
+                        <i class="fa-solid fa-rotate mr-1"></i> Gerar novo
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal: Comprovante Editável -->
+        <div id="modal-receipt" class="fixed inset-0 bg-black/50 z-50 hidden flex-col justify-end items-center">
+            <div class="w-full max-w-[430px] bg-white rounded-t-3xl p-6 animate-slide-up max-h-[90vh] flex flex-col">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-bold">Comprovante de transferência</h3>
+                    <div class="flex items-center gap-2">
+                        <button id="btn-edit-receipt" onclick="toggleReceiptEditMode()" class="px-3 py-1.5 rounded-full bg-purple-50 text-nuPurple text-xs font-semibold active:scale-95 transition">
+                            <i class="fa-solid fa-pen mr-1"></i><span>Editar</span>
+                        </button>
+                        <button onclick="closeModal('modal-receipt')" class="w-8 h-8 rounded-full bg-nuGray flex items-center justify-center">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Visualização -->
+                <div id="receipt-view" class="overflow-y-auto no-scrollbar space-y-4 text-sm">
+                    <div class="bg-nuGray rounded-2xl p-4">
+                        <p class="text-xs text-nuTextMuted mb-1" id="rec-view-date">Agora</p>
+                        <p class="text-2xl font-bold text-nuText" id="rec-view-value">R$ 0,00</p>
+                        <p class="text-xs text-nuGreen font-semibold mt-1"><i class="fa-solid fa-circle-check mr-1"></i><span id="rec-view-status">Transferência via Pix concluída</span></p>
+                    </div>
+                    <div class="space-y-2 border-b border-gray-100 pb-3">
+                        <p class="text-xs font-bold text-nuTextMuted uppercase">Detalhes</p>
+                        <div class="flex justify-between"><span class="text-nuTextMuted">Tipo de transferência</span><span id="rec-view-type" class="font-semibold text-right">-</span></div>
+                        <div class="flex justify-between"><span class="text-nuTextMuted">Descrição</span><span id="rec-view-desc" class="font-semibold text-right">-</span></div>
+                    </div>
+                    <div class="space-y-2 border-b border-gray-100 pb-3">
+                        <p class="text-xs font-bold text-nuTextMuted uppercase">Destino</p>
+                        <div class="flex justify-between"><span class="text-nuTextMuted">Nome</span><span id="rec-view-name" class="font-semibold text-right">-</span></div>
+                        <div class="flex justify-between"><span class="text-nuTextMuted">CPF / CNPJ</span><span id="rec-view-doc" class="font-semibold text-right">-</span></div>
+                        <div class="flex justify-between"><span class="text-nuTextMuted">Instituição</span><span id="rec-view-bank" class="font-semibold text-right">-</span></div>
+                        <div class="flex justify-between"><span class="text-nuTextMuted">Chave Pix</span><span id="rec-view-key" class="font-semibold text-right break-all">-</span></div>
+                    </div>
+                    <div class="space-y-2 border-b border-gray-100 pb-3">
+                        <p class="text-xs font-bold text-nuTextMuted uppercase">Origem</p>
+                        <div class="flex justify-between"><span class="text-nuTextMuted">Nome</span><span id="rec-view-origin-name" class="font-semibold text-right">-</span></div>
+                        <div class="flex justify-between"><span class="text-nuTextMuted">CPF / CNPJ</span><span id="rec-view-origin-doc" class="font-semibold text-right">-</span></div>
+                        <div class="flex justify-between"><span class="text-nuTextMuted">Instituição financeira</span><span id="rec-view-origin-bank" class="font-semibold text-right">-</span></div>
+                        <div class="flex justify-between"><span class="text-nuTextMuted">Data e hora do pix</span><span id="rec-view-origin-datetime" class="font-semibold text-right">-</span></div>
+                    </div>
+                    <div class="space-y-1">
+                        <p class="text-xs font-bold text-nuTextMuted uppercase">ID da transação</p>
+                        <p id="rec-view-id" class="text-xs font-mono text-nuTextMuted break-all">-</p>
+                    </div>
+                </div>
+
+                <!-- Edição -->
+                <div id="receipt-edit" class="hidden overflow-y-auto no-scrollbar space-y-3 text-sm">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs font-semibold text-nuTextMuted">Tipo de transferência</label>
+                            <input id="rec-edit-type" type="text" class="w-full mt-1 p-2.5 bg-nuGray rounded-xl outline-none focus:ring-2 focus:ring-nuPurple">
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-nuTextMuted">Status</label>
+                            <input id="rec-edit-status" type="text" class="w-full mt-1 p-2.5 bg-nuGray rounded-xl outline-none focus:ring-2 focus:ring-nuPurple">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-nuTextMuted">Descrição / Mensagem</label>
+                        <input id="rec-edit-desc" type="text" class="w-full mt-1 p-2.5 bg-nuGray rounded-xl outline-none focus:ring-2 focus:ring-nuPurple">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-nuTextMuted">Nome do destinatário</label>
+                        <input id="rec-edit-name" type="text" class="w-full mt-1 p-2.5 bg-nuGray rounded-xl outline-none focus:ring-2 focus:ring-nuPurple">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-nuTextMuted">CPF / CNPJ do destinatário</label>
+                        <input id="rec-edit-doc" type="text" class="w-full mt-1 p-2.5 bg-nuGray rounded-xl outline-none focus:ring-2 focus:ring-nuPurple">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs font-semibold text-nuTextMuted">Valor (R$)</label>
+                            <input id="rec-edit-value" type="number" step="0.01" class="w-full mt-1 p-2.5 bg-nuGray rounded-xl outline-none focus:ring-2 focus:ring-nuPurple font-bold">
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-nuTextMuted">Data / Hora</label>
+                            <input id="rec-edit-date" type="text" class="w-full mt-1 p-2.5 bg-nuGray rounded-xl outline-none focus:ring-2 focus:ring-nuPurple">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-nuTextMuted">Instituição / Banco (Destino)</label>
+                        <input id="rec-edit-bank" type="text" class="w-full mt-1 p-2.5 bg-nuGray rounded-xl outline-none focus:ring-2 focus:ring-nuPurple">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-nuTextMuted">Chave Pix</label>
+                        <input id="rec-edit-key" type="text" class="w-full mt-1 p-2.5 bg-nuGray rounded-xl outline-none focus:ring-2 focus:ring-nuPurple">
+                    </div>
+                    <div class="border-t border-gray-100 pt-2 space-y-3">
+                        <p class="text-xs font-bold text-nuTextMuted uppercase">Origem</p>
+                        <div>
+                            <label class="text-xs font-semibold text-nuTextMuted">Nome do usuário</label>
+                            <input id="rec-edit-origin-name" type="text" class="w-full mt-1 p-2.5 bg-nuGray rounded-xl outline-none focus:ring-2 focus:ring-nuPurple">
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-nuTextMuted">CPF / CNPJ da origem</label>
+                            <input id="rec-edit-origin-doc" type="text" class="w-full mt-1 p-2.5 bg-nuGray rounded-xl outline-none focus:ring-2 focus:ring-nuPurple">
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-nuTextMuted">Instituição financeira (Origem)</label>
+                            <input id="rec-edit-origin-bank" type="text" class="w-full mt-1 p-2.5 bg-nuGray rounded-xl outline-none focus:ring-2 focus:ring-nuPurple">
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-nuTextMuted">Data e hora do pix (Origem)</label>
+                            <input id="rec-edit-origin-datetime" type="text" class="w-full mt-1 p-2.5 bg-nuGray rounded-xl outline-none focus:ring-2 focus:ring-nuPurple">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-nuTextMuted">ID da transação</label>
+                        <input id="rec-edit-id" type="text" class="w-full mt-1 p-2.5 bg-nuGray rounded-xl outline-none focus:ring-2 focus:ring-nuPurple font-mono text-xs">
+                    </div>
+                    <div class="flex gap-2 pt-2">
+                        <button onclick="saveReceiptEdits()" class="flex-1 bg-nuPurple text-white font-semibold py-3 rounded-full active:scale-95 transition">Salvar</button>
+                        <button onclick="deleteCurrentReceipt()" class="px-4 bg-red-50 text-red-600 font-semibold py-3 rounded-full active:scale-95 transition" title="Excluir comprovante">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal: Editar App -->
+        <div id="modal-edit" class="fixed inset-0 bg-black/50 z-50 hidden flex-col justify-end items-center">
+            <div class="w-full max-w-[430px] bg-white rounded-t-3xl p-6 animate-slide-up max-h-[88vh] flex flex-col">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold">Editar App</h3>
+                    <button onclick="closeModal('modal-edit')" class="w-8 h-8 rounded-full bg-nuGray flex items-center justify-center">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <div class="overflow-y-auto no-scrollbar space-y-3 text-sm pb-2">
+                    <div>
+                        <label class="text-xs font-semibold text-nuTextMuted">Seu nome</label>
+                        <input id="edit-name" type="text" class="w-full mt-1 p-2.5 bg-nuGray rounded-xl outline-none">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-nuTextMuted">Nome no cartão</label>
+                        <input id="edit-card-name" type="text" class="w-full mt-1 p-2.5 bg-nuGray rounded-xl outline-none">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs font-semibold text-nuTextMuted">Saldo (R$)</label>
+                            <input id="edit-balance" type="number" step="0.01" class="w-full mt-1 p-2.5 bg-nuGray rounded-xl outline-none">
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-nuTextMuted">Empréstimo (R$)</label>
+                            <input id="edit-loan" type="number" step="0.01" class="w-full mt-1 p-2.5 bg-nuGray rounded-xl outline-none">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs font-semibold text-nuTextMuted">Fatura atual (R$)</label>
+                            <input id="edit-invoice" type="number" step="0.01" class="w-full mt-1 p-2.5 bg-nuGray rounded-xl outline-none">
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-nuTextMuted">Limite total (R$)</label>
+                            <input id="edit-limit" type="number" step="0.01" class="w-full mt-1 p-2.5 bg-nuGray rounded-xl outline-none">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs font-semibold text-nuTextMuted">Caixinha Reserva (R$)</label>
+                            <input id="edit-box1" type="number" step="0.01" class="w-full mt-1 p-2.5 bg-nuGray rounded-xl outline-none">
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-nuTextMuted">Caixinha Viagem (R$)</label>
+                            <input id="edit-box2" type="number" step="0.01" class="w-full mt-1 p-2.5 bg-nuGray rounded-xl outline-none">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs font-semibold text-nuTextMuted">Cashback (R$)</label>
+                            <input id="edit-cashback" type="number" step="0.01" class="w-full mt-1 p-2.5 bg-nuGray rounded-xl outline-none">
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-nuTextMuted">Senha (4 dígitos)</label>
+                            <input id="edit-pin" type="password" maxlength="4" class="w-full mt-1 p-2.5 bg-nuGray rounded-xl outline-none">
+                        </div>
+                    </div>
+                    <button onclick="saveEdits()" class="w-full bg-nuPurple text-white font-semibold py-3.5 rounded-full active:scale-95 transition mt-2">
+                        Salvar alterações
+                    </button>
+                    <button onclick="exportBankAsZip()" class="w-full bg-purple-50 text-nuPurple font-semibold py-3 rounded-full active:scale-95 transition">
+                        <i class="fa-solid fa-file-zipper mr-1"></i> Baixar banco em ZIP
+                    </button>
+                    <button onclick="resetData()" class="w-full bg-nuGray text-red-600 font-semibold py-3 rounded-full active:scale-95 transition">
+                        Restaurar padrão
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Overlay: Tela de Senha (4 dígitos deitados + teclado + Confirmar roxo) -->
+        <div id="pin-overlay" class="fixed inset-0 bg-white z-[60] hidden flex-col items-center justify-between py-12 px-6 max-w-[430px] mx-auto">
+            <div class="w-full flex justify-end h-8">
+                <button id="pin-cancel-btn" onclick="cancelPinModal()" class="text-sm font-semibold text-nuTextMuted hidden">
+                    Cancelar
+                </button>
+            </div>
+            <div class="text-center w-full">
+                <h2 id="pin-title" class="text-2xl font-bold mb-2">Digite sua senha</h2>
+                <p id="pin-subtitle" class="text-sm text-nuTextMuted mb-8">Senha padrão inicial: 1234</p>
+                <!-- 4 dígitos deitados -->
+                <div id="pin-dots" class="flex justify-center gap-3 mb-4">
+                    <div class="w-14 h-14 rounded-2xl bg-nuGray border-2 border-gray-200 flex items-center justify-center text-3xl font-bold"></div>
+                    <div class="w-14 h-14 rounded-2xl bg-nuGray border-2 border-gray-200 flex items-center justify-center text-3xl font-bold"></div>
+                    <div class="w-14 h-14 rounded-2xl bg-nuGray border-2 border-gray-200 flex items-center justify-center text-3xl font-bold"></div>
+                    <div class="w-14 h-14 rounded-2xl bg-nuGray border-2 border-gray-200 flex items-center justify-center text-3xl font-bold"></div>
+                </div>
+                <p id="pin-error" class="text-xs font-semibold text-red-600 h-4"></p>
+            </div>
+
+            <div class="w-full space-y-4">
+                <!-- Teclado Numérico -->
+                <div class="grid grid-cols-3 gap-3 text-xl font-semibold">
+                    <button onclick="pressPinKey('1')" class="h-14 rounded-2xl bg-nuGray active:bg-gray-200 transition">1</button>
+                    <button onclick="pressPinKey('2')" class="h-14 rounded-2xl bg-nuGray active:bg-gray-200 transition">2</button>
+                    <button onclick="pressPinKey('3')" class="h-14 rounded-2xl bg-nuGray active:bg-gray-200 transition">3</button>
+                    <button onclick="pressPinKey('4')" class="h-14 rounded-2xl bg-nuGray active:bg-gray-200 transition">4</button>
+                    <button onclick="pressPinKey('5')" class="h-14 rounded-2xl bg-nuGray active:bg-gray-200 transition">5</button>
+                    <button onclick="pressPinKey('6')" class="h-14 rounded-2xl bg-nuGray active:bg-gray-200 transition">6</button>
+                    <button onclick="pressPinKey('7')" class="h-14 rounded-2xl bg-nuGray active:bg-gray-200 transition">7</button>
+                    <button onclick="pressPinKey('8')" class="h-14 rounded-2xl bg-nuGray active:bg-gray-200 transition">8</button>
+                    <button onclick="pressPinKey('9')" class="h-14 rounded-2xl bg-nuGray active:bg-gray-200 transition">9</button>
+                    <div></div>
+                    <button onclick="pressPinKey('0')" class="h-14 rounded-2xl bg-nuGray active:bg-gray-200 transition">0</button>
+                    <button onclick="deletePinKey()" class="h-14 rounded-2xl bg-nuGray active:bg-gray-200 transition flex items-center justify-center">
+                        <i class="fa-solid fa-delete-left"></i>
+                    </button>
+                </div>
+                <button id="pin-confirm-btn" onclick="confirmPinAction()" class="w-full bg-nuPurple text-white font-semibold py-4 rounded-full opacity-50 pointer-events-none active:scale-95 transition">
+                    Confirmar
+                </button>
+            </div>
+        </div>
+
+        <!-- Toast de Feedback -->
+        <div id="toast" class="fixed top-6 left-1/2 -translate-x-1/2 bg-gray-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg z-[70] hidden"></div>
+    </div>
+
+    <script>
+        // ================= ESTADO DA APLICAÇÃO =================
+        const defaultState = {
+            userName: 'Usuário',
+            cardHolder: 'Usuário',
+            balance: 2450.80,
+            invoice: 842.35,
+            totalLimit: 5000.00,
+            loanAvailable: 15000.00,
+            cashback: 18.40,
+            boxEmergency: 3500.00,
+            boxTravel: 2300.00,
+            pin: '1234',
+            hideValues: false,
+            transactions: [
+                { id: 1, type: 'in', title: 'Transferência recebida', desc: 'João Silva • Pix', value: 650.00, date: 'Hoje' },
+                { id: 2, type: 'out', title: 'Transferência enviada', desc: 'Supermercado Dia • Pix', value: 184.20, date: 'Ontem' },
+                { id: 3, type: 'out', title: 'Pagamento de boleto', desc: 'Energia Elétrica', value: 142.50, date: '15 DEZ' },
+                { id: 4, type: 'in', title: 'Rendimento da conta', desc: 'CDI', value: 14.80, date: '10 DEZ' }
+            ]
+        };
+
+        let state = JSON.parse(localStorage.getItem('nubank_clone_state')) || JSON.parse(JSON.stringify(defaultState));
+
+        // ================= BANCO DE DADOS LOCAL (IndexedDB) =================
+        const DB_NAME = 'ContaDigitalDB';
+        const DB_VERSION = 1;
+        const STORE_NAME = 'comprovantes';
+        let dbInstance = null;
+
+        function initReceiptsDB() {
+            return new Promise((resolve, reject) => {
+                if (!window.indexedDB) {
+                    reject(new Error('IndexedDB não suportado'));
+                    return;
+                }
+                const request = indexedDB.open(DB_NAME, DB_VERSION);
+                request.onupgradeneeded = (event) => {
+                    const db = event.target.result;
+                    if (!db.objectStoreNames.contains(STORE_NAME)) {
+                        db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+                    }
+                };
+                request.onsuccess = (event) => {
+                    dbInstance = event.target.result;
+                    resolve(dbInstance);
+                };
+                request.onerror = (event) => reject(event.target.error);
+            });
+        }
+
+        function dbSaveReceipt(receipt) {
+            return new Promise((resolve) => {
+                if (!dbInstance) { resolve(false); return; }
+                const tx = dbInstance.transaction(STORE_NAME, 'readwrite');
+                const store = tx.objectStore(STORE_NAME);
+                store.put(receipt);
+                tx.oncomplete = () => resolve(true);
+                tx.onerror = () => resolve(false);
+            });
+        }
+
+        function dbDeleteReceipt(id) {
+            return new Promise((resolve) => {
+                if (!dbInstance) { resolve(false); return; }
+                const tx = dbInstance.transaction(STORE_NAME, 'readwrite');
+                const store = tx.objectStore(STORE_NAME);
+                store.delete(id);
+                tx.oncomplete = () => resolve(true);
+                tx.onerror = () => resolve(false);
+            });
+        }
+
+        function dbGetAllReceipts() {
+            return new Promise((resolve) => {
+                if (!dbInstance) { resolve([]); return; }
+                const tx = dbInstance.transaction(STORE_NAME, 'readonly');
+                const store = tx.objectStore(STORE_NAME);
+                const request = store.getAll();
+                request.onsuccess = () => resolve(request.result || []);
+                request.onerror = () => resolve([]);
+            });
+        }
+
+        async function syncStateWithDB() {
+            const savedReceipts = await dbGetAllReceipts();
+            if (savedReceipts.length > 0) {
+                state.transactions = savedReceipts.sort((a, b) => (b.id || 0) - (a.id || 0));
+            } else {
+                for (const t of state.transactions) {
+                    await dbSaveReceipt(t);
+                }
+            }
+            updateDbStatus();
+        }
+
+        function updateDbStatus() {
+            const statusEl = document.querySelector('#db-status span');
+            if (statusEl) {
+                statusEl.textContent = `Banco local ativo • ${state.transactions.length} comprovante(s) salvo(s)`;
+            }
+        }
+
+        // Cria um arquivo ZIP padrão (STORE) sem dependências externas
+        function buildZipArchive(files) {
+            const encoder = new TextEncoder();
+            const crcTable = (() => {
+                const table = new Uint32Array(256);
+                for (let n = 0; n < 256; n++) {
+                    let c = n;
+                    for (let k = 0; k < 8; k++) {
+                        c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+                    }
+                    table[n] = c >>> 0;
+                }
+                return table;
+            })();
+
+            const calcCrc32 = (bytes) => {
+                let crc = 0xFFFFFFFF;
+                for (let i = 0; i < bytes.length; i++) {
+                    crc = crcTable[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+                }
+                return (crc ^ 0xFFFFFFFF) >>> 0;
+            };
+
+            const localParts = [];
+            const centralParts = [];
+            let offset = 0;
+
+            for (const file of files) {
+                const nameBytes = encoder.encode(file.name);
+                const dataBytes = encoder.encode(file.content);
+                const crc = calcCrc32(dataBytes);
+                const size = dataBytes.length;
+
+                // Local file header (30 bytes + name)
+                const localHeader = new Uint8Array(30 + nameBytes.length);
+                const lv = new DataView(localHeader.buffer);
+                lv.setUint32(0, 0x04034B50, true);
+                lv.setUint16(4, 20, true);
+                lv.setUint16(6, 0x0800, true); // UTF-8
+                lv.setUint16(8, 0, true); // STORE
+                lv.setUint16(10, 0, true);
+                lv.setUint16(12, 0, true);
+                lv.setUint32(14, crc, true);
+                lv.setUint32(18, size, true);
+                lv.setUint32(22, size, true);
+                lv.setUint16(26, nameBytes.length, true);
+                lv.setUint16(28, 0, true);
+                localHeader.set(nameBytes, 30);
+
+                localParts.push(localHeader, dataBytes);
+
+                // Central directory header (46 bytes + name)
+                const centralHeader = new Uint8Array(46 + nameBytes.length);
+                const cv = new DataView(centralHeader.buffer);
+                cv.setUint32(0, 0x02014B50, true);
+                cv.setUint16(4, 20, true);
+                cv.setUint16(6, 20, true);
+                cv.setUint16(8, 0x0800, true);
+                cv.setUint16(10, 0, true);
+                cv.setUint16(12, 0, true);
+                cv.setUint16(14, 0, true);
+                cv.setUint32(16, crc, true);
+                cv.setUint32(20, size, true);
+                cv.setUint32(24, size, true);
+                cv.setUint16(28, nameBytes.length, true);
+                cv.setUint16(30, 0, true);
+                cv.setUint16(32, 0, true);
+                cv.setUint16(34, 0, true);
+                cv.setUint16(36, 0, true);
+                cv.setUint32(38, 0, true);
+                cv.setUint32(42, offset, true);
+                centralHeader.set(nameBytes, 46);
+
+                centralParts.push(centralHeader);
+                offset += localHeader.length + dataBytes.length;
+            }
+
+            const centralSize = centralParts.reduce((acc, p) => acc + p.length, 0);
+            const eocd = new Uint8Array(22);
+            const ev = new DataView(eocd.buffer);
+            ev.setUint32(0, 0x06054B50, true);
+            ev.setUint16(4, 0, true);
+            ev.setUint16(6, 0, true);
+            ev.setUint16(8, files.length, true);
+            ev.setUint16(10, files.length, true);
+            ev.setUint32(12, centralSize, true);
+            ev.setUint32(16, offset, true);
+            ev.setUint16(20, 0, true);
+
+            return new Blob([...localParts, ...centralParts, eocd], { type: 'application/zip' });
+        }
+
+        async function exportBankAsZip() {
+            try {
+                const receipts = await dbGetAllReceipts();
+                const exportState = { ...state };
+                delete exportState.pin;
+
+                const files = [
+                    {
+                        name: 'banco/estado_conta.json',
+                        content: JSON.stringify(exportState, null, 2)
+                    },
+                    {
+                        name: 'banco/comprovantes.json',
+                        content: JSON.stringify(receipts.length > 0 ? receipts : state.transactions, null, 2)
+                    },
+                    {
+                        name: 'LEIA-ME.txt',
+                        content: `Pacote do Banco Digital\nGerado em: ${new Date().toLocaleString('pt-BR')}\nTitular: ${state.userName}\nSaldo: ${formatBRL(state.balance)}\nTotal de comprovantes: ${(receipts.length > 0 ? receipts : state.transactions).length}\n`
+                    }
+                ];
+
+                const zipBlob = buildZipArchive(files);
+                const url = URL.createObjectURL(zipBlob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `banco_digital_${new Date().toISOString().slice(0, 10)}.zip`;
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('Banco exportado em ZIP!');
+            } catch (err) {
+                console.error(err);
+                showToast('Não foi possível gerar o ZIP.');
+            }
+        }
+
+        async function exportReceiptsDB() {
+            const data = await dbGetAllReceipts();
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `comprovantes_backup_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Backup dos comprovantes baixado!');
+        }
+
+        function importReceiptsDB(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (!Array.isArray(imported)) throw new Error('Formato inválido');
+                    for (const item of imported) {
+                        if (item && item.id !== undefined) {
+                            await dbSaveReceipt(item);
+                        }
+                    }
+                    await syncStateWithDB();
+                    renderUI();
+                    showToast(`${imported.length} comprovante(s) importado(s)!`);
+                } catch {
+                    showToast('Arquivo de backup inválido.');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function formatBRL(value) {
+            return Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            if (!toast) return;
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+        }
+
+        function renderUI() {
+            localStorage.setItem('nubank_clone_state', JSON.stringify(state));
+
+            const setText = (id, text) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = text;
+            };
+            setText('user-greeting', `Olá, ${state.userName}`);
+            setText('card-holder-name', state.cardHolder);
+            setText('loan-banner-value', formatBRL(state.loanAvailable));
+            setText('shop-cashback', formatBRL(state.cashback));
+            setText('modal-invoice-value', formatBRL(state.invoice));
+
+            const balEl = document.getElementById('account-balance');
+            const invEl = document.getElementById('card-invoice');
+            const limEl = document.getElementById('card-limit');
+            const box1El = document.getElementById('box-1-value');
+            const box2El = document.getElementById('box-2-value');
+            const totInvEl = document.getElementById('total-invested');
+
+            if (state.hideValues) {
+                if (balEl) balEl.classList.add('hidden-balance');
+                if (invEl) invEl.classList.add('hidden-balance');
+                if (limEl) limEl.classList.add('hidden-balance-sm');
+                if (box1El) box1El.classList.add('hidden-balance-sm');
+                if (box2El) box2El.classList.add('hidden-balance-sm');
+                if (totInvEl) totInvEl.classList.add('hidden-balance');
+            } else {
+                if (balEl) { balEl.classList.remove('hidden-balance'); balEl.textContent = formatBRL(state.balance); }
+                if (invEl) { invEl.classList.remove('hidden-balance'); invEl.textContent = formatBRL(state.invoice); }
+                if (limEl) { limEl.classList.remove('hidden-balance-sm'); limEl.textContent = formatBRL(Math.max(0, state.totalLimit - state.invoice)); }
+                if (box1El) { box1El.classList.remove('hidden-balance-sm'); box1El.textContent = formatBRL(state.boxEmergency); }
+                if (box2El) { box2El.classList.remove('hidden-balance-sm'); box2El.textContent = formatBRL(state.boxTravel); }
+                if (totInvEl) { totInvEl.classList.remove('hidden-balance'); totInvEl.textContent = formatBRL(state.boxEmergency + state.boxTravel); }
+            }
+
+            renderTransactions();
+            updateDbStatus();
+        }
+
+        function renderTransactions() {
+            const list = document.getElementById('transactions-list');
+            if (!list) return;
+            if (!state.transactions || state.transactions.length === 0) {
+                list.innerHTML = '<p class="text-sm text-nuTextMuted text-center py-6">Nenhuma transação encontrada.</p>';
+                return;
+            }
+            list.innerHTML = state.transactions.map(tx => {
+                const isIn = tx.type === 'in';
+                return `
+                    <div onclick="openReceiptModal(${tx.id})" class="flex items-center justify-between py-2 border-b border-gray-50 cursor-pointer active:bg-gray-50 rounded-xl px-1 transition">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-full ${isIn ? 'bg-green-50 text-nuGreen' : 'bg-nuGray text-nuText'} flex items-center justify-center">
+                                <i class="fa-solid ${isIn ? 'fa-arrow-down' : 'fa-arrow-up'} text-sm"></i>
+                            </div>
+                            <div>
+                                <p class="font-semibold text-sm">${tx.title}</p>
+                                <p class="text-xs text-nuTextMuted">${tx.desc}</p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <p class="font-bold text-sm ${isIn ? 'text-nuGreen' : 'text-nuText'}">${isIn ? '+' : '-'} ${formatBRL(tx.value)}</p>
+                            <p class="text-[11px] text-nuTextMuted">${tx.date}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openEditModal() {
+            document.getElementById('edit-name').value = state.userName;
+            document.getElementById('edit-card-name').value = state.cardHolder;
+            document.getElementById('edit-balance').value = state.balance;
+            document.getElementById('edit-loan').value = state.loanAvailable;
+            document.getElementById('edit-invoice').value = state.invoice;
+            document.getElementById('edit-limit').value = state.totalLimit;
+            document.getElementById('edit-box1').value = state.boxEmergency;
+            document.getElementById('edit-box2').value = state.boxTravel;
+            document.getElementById('edit-cashback').value = state.cashback;
+            document.getElementById('edit-pin').value = state.pin || '1234';
+            openModal('modal-edit');
+        }
+
+        function saveEdits() {
+            state.userName = document.getElementById('edit-name').value.trim() || 'Usuário';
+            state.cardHolder = document.getElementById('edit-card-name').value.trim() || 'Usuário';
+            state.balance = parseFloat(document.getElementById('edit-balance').value) || 0;
+            state.loanAvailable = parseFloat(document.getElementById('edit-loan').value) || 0;
+            state.invoice = parseFloat(document.getElementById('edit-invoice').value) || 0;
+            state.totalLimit = parseFloat(document.getElementById('edit-limit').value) || 0;
+            state.boxEmergency = parseFloat(document.getElementById('edit-box1').value) || 0;
+            state.boxTravel = parseFloat(document.getElementById('edit-box2').value) || 0;
+            state.cashback = parseFloat(document.getElementById('edit-cashback').value) || 0;
+            const newPin = document.getElementById('edit-pin').value.trim();
+            if (/^\d{4}$/.test(newPin)) state.pin = newPin;
+
+            closeModal('modal-edit');
+            renderUI();
+            showToast('Alterações salvas com sucesso!');
+        }
+
+        function resetData() {
+            state = JSON.parse(JSON.stringify(defaultState));
+            localStorage.removeItem('nubank_clone_state');
+            closeModal('modal-edit');
+            renderUI();
+            showToast('Dados restaurados para o padrão!');
+        }
+
+        async function saveReceiptEdits() {
+            const tx = state.transactions.find(t => t.id === currentReceiptId);
+            if (!tx) return;
+
+            tx.transferType = document.getElementById('rec-edit-type').value.trim() || 'Pix';
+            tx.statusText = document.getElementById('rec-edit-status').value.trim() || `Transferência via ${tx.transferType} concluída`;
+            tx.note = document.getElementById('rec-edit-desc').value.trim() || '-';
+            tx.recipient = document.getElementById('rec-edit-name').value.trim() || 'Destinatário';
+            tx.recipientDoc = document.getElementById('rec-edit-doc').value.trim() || '-';
+            tx.desc = `${tx.recipient} • ${tx.transferType}`;
+            tx.value = parseFloat(document.getElementById('rec-edit-value').value) || 0;
+            tx.date = document.getElementById('rec-edit-date').value.trim() || 'Agora';
+            tx.bank = document.getElementById('rec-edit-bank').value.trim() || 'Instituição Financeira';
+            tx.pixKey = document.getElementById('rec-edit-key').value.trim() || '-';
+            tx.originName = document.getElementById('rec-edit-origin-name').value.trim() || state.userName;
+            tx.originDoc = document.getElementById('rec-edit-origin-doc').value.trim() || '-';
+            tx.originBank = document.getElementById('rec-edit-origin-bank').value.trim() || 'Nubank Ltda';
+            tx.originDateTime = document.getElementById('rec-edit-origin-datetime').value.trim() || tx.date;
+            tx.receiptId = document.getElementById('rec-edit-id').value.trim() || tx.receiptId;
+
+            await dbSaveReceipt(tx);
+            renderUI();
+            openReceiptModal(currentReceiptId);
+            showToast('Comprovante salvo no banco local!');
+        }
+
+        async function deleteCurrentReceipt() {
+            if (currentReceiptId === null) return;
+            await dbDeleteReceipt(currentReceiptId);
+            state.transactions = state.transactions.filter(t => t.id !== currentReceiptId);
+            currentReceiptId = null;
+            closeModal('modal-receipt');
+            renderUI();
+            showToast('Comprovante excluído do banco!');
+        }
+
+        function toggleBalance() {
+            state.hideValues = !state.hideValues;
+            const eyeIcon = document.querySelector('#btn-eye i');
+            eyeIcon.className = state.hideValues ? 'fa-regular fa-eye-slash text-xl' : 'fa-regular fa-eye text-xl';
+            renderUI();
+        }
+
+        // ================= NAVEGAÇÃO DE ABAS =================
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+            // Resetar estilos da barra inferior
+            ['home', 'invest', 'shop'].forEach(t => {
+                const btn = document.getElementById(`nav-${t}`);
+                btn.className = 'w-14 h-11 rounded-full text-nuTextMuted flex items-center justify-center transition-all';
+            });
+            const activeBtn = document.getElementById(`nav-${tabName}`);
+            activeBtn.className = 'w-14 h-11 rounded-full bg-purple-100 text-nuPurple flex items-center justify-center transition-all';
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ================= MODAIS =================
+        function openModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function openPixModal() { openModal('modal-pix'); }
+        function openDepositModal() { openModal('modal-deposit'); }
+        function openStatementModal() { openModal('modal-statement'); }
+        function openPayInvoiceModal() { openModal('modal-invoice'); }
+        function openCardsModal() { openModal('modal-cards'); }
+        function openVirtualCardModal() {
+            const holderEl = document.getElementById('virtual-card-holder');
+            if (holderEl) holderEl.textContent = (state.cardHolder || state.userName || 'USUÁRIO').toUpperCase();
+            openModal('modal-virtual-card');
+        }
+
+        function copyVirtualCardNumber() {
+            const num = document.getElementById('virtual-card-number').textContent.replace(/\s+/g, '');
+            const temp = document.createElement('textarea');
+            temp.value = num;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast('Número do cartão copiado!');
+        }
+
+        function generateNewVirtualCard() {
+            const rand4 = () => String(Math.floor(1000 + Math.random() * 9000));
+            const newNum = `5${Math.floor(100 + Math.random() * 899)} ${rand4()} ${rand4()} ${rand4()}`;
+            const month = String(Math.floor(1 + Math.random() * 12)).padStart(2, '0');
+            const year = String(27 + Math.floor(Math.random() * 6));
+            const cvv = String(Math.floor(100 + Math.random() * 900));
+
+            document.getElementById('virtual-card-number').textContent = newNum;
+            document.getElementById('virtual-card-exp').textContent = `${month}/${year}`;
+            document.getElementById('virtual-card-cvv').textContent = cvv;
+            showToast('Novo cartão virtual gerado!');
+        }
+
+        // ================= COMPROVANTE DE PIX EDITÁVEL =================
+        let currentReceiptId = null;
+        let isReceiptEditing = false;
+
+        function openReceiptModal(txId) {
+            const tx = state.transactions.find(t => t.id === txId);
+            if (!tx) return;
+            currentReceiptId = txId;
+            isReceiptEditing = false;
+
+            const transferType = tx.transferType || 'Pix';
+            const statusText = tx.statusText || `Transferência via ${transferType} concluída`;
+            const note = tx.note || tx.desc || '-';
+            const name = tx.recipient || tx.desc.replace(' • Pix', '') || tx.title;
+            const doc = tx.recipientDoc || '•••.456.789-••';
+            const bank = tx.bank || 'Instituição Financeira';
+            const key = tx.pixKey || 'Chave não informada';
+            const originName = tx.originName || state.userName;
+            const originDoc = tx.originDoc || '•••.123.456-••';
+            const originBank = tx.originBank || 'Nubank Ltda';
+            const originDateTime = tx.originDateTime || tx.date;
+            const recId = tx.receiptId || `E18236120202612201530s${String(tx.id).slice(-8)}`;
+
+            document.getElementById('rec-view-date').textContent = tx.date;
+            document.getElementById('rec-view-value').textContent = formatBRL(tx.value);
+            document.getElementById('rec-view-status').textContent = statusText;
+            document.getElementById('rec-view-type').textContent = transferType;
+            document.getElementById('rec-view-desc').textContent = note;
+            document.getElementById('rec-view-name').textContent = name;
+            document.getElementById('rec-view-doc').textContent = doc;
+            document.getElementById('rec-view-bank').textContent = bank;
+            document.getElementById('rec-view-key').textContent = key;
+            document.getElementById('rec-view-origin-name').textContent = originName;
+            document.getElementById('rec-view-origin-doc').textContent = originDoc;
+            document.getElementById('rec-view-origin-bank').textContent = originBank;
+            document.getElementById('rec-view-origin-datetime').textContent = originDateTime;
+            document.getElementById('rec-view-id').textContent = recId;
+
+            document.getElementById('rec-edit-type').value = transferType;
+            document.getElementById('rec-edit-status').value = statusText;
+            document.getElementById('rec-edit-desc').value = note;
+            document.getElementById('rec-edit-name').value = name;
+            document.getElementById('rec-edit-doc').value = doc;
+            document.getElementById('rec-edit-value').value = tx.value;
+            document.getElementById('rec-edit-date').value = tx.date;
+            document.getElementById('rec-edit-bank').value = bank;
+            document.getElementById('rec-edit-key').value = key;
+            document.getElementById('rec-edit-origin-name').value = originName;
+            document.getElementById('rec-edit-origin-doc').value = originDoc;
+            document.getElementById('rec-edit-origin-bank').value = originBank;
+            document.getElementById('rec-edit-origin-datetime').value = originDateTime;
+            document.getElementById('rec-edit-id').value = recId;
+
+            updateReceiptModeUI();
+            openModal('modal-receipt');
+        }
+
+        function toggleReceiptEditMode() {
+            isReceiptEditing = !isReceiptEditing;
+            updateReceiptModeUI();
+        }
+
+        function updateReceiptModeUI() {
+            const viewEl = document.getElementById('receipt-view');
+            const editEl = document.getElementById('receipt-edit');
+            const btnText = document.querySelector('#btn-edit-receipt span');
+            if (isReceiptEditing) {
+                viewEl.classList.add('hidden');
+                editEl.classList.remove('hidden');
+                btnText.textContent = 'Visualizar';
+            } else {
+                viewEl.classList.remove('hidden');
+                editEl.classList.add('hidden');
+                btnText.textContent = 'Editar';
+            }
+        }
+
+        function executePix() {
+            const recipientName = document.getElementById('pix-recipient-name').value.trim();
+            const key = document.getElementById('pix-key').value.trim();
+            const amount = parseFloat(document.getElementById('pix-amount').value);
+            if (!recipientName) { showToast('Informe o nome completo do destinatário'); return; }
+            if (!key) { showToast('Informe uma chave Pix'); return; }
+            if (isNaN(amount) || amount <= 0) { showToast('Informe um valor válido'); return; }
+            if (amount > state.balance) { showToast('Saldo insuficiente para este Pix'); return; }
+
+            requestPin('Confirmar Pix', `Digite sua senha para enviar ${formatBRL(amount)}`, true, async () => {
+                state.balance -= amount;
+                const newTxId = Date.now();
+                const now = new Date();
+                const exactDateTime = now.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' às ' + now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                const newTx = {
+                    id: newTxId,
+                    type: 'out',
+                    title: 'Transferência enviada',
+                    desc: `${recipientName} • Pix`,
+                    recipient: recipientName,
+                    pixKey: key,
+                    bank: 'Instituição financeira',
+                    originName: state.userName,
+                    originBank: 'Nubank Ltda',
+                    originDateTime: exactDateTime,
+                    value: amount,
+                    date: exactDateTime
+                };
+                state.transactions.unshift(newTx);
+                await dbSaveReceipt(newTx);
+
+                document.getElementById('pix-recipient-name').value = '';
+                document.getElementById('pix-key').value = '';
+                document.getElementById('pix-amount').value = '';
+                closeModal('modal-pix');
+                renderUI();
+                showToast(`Pix de ${formatBRL(amount)} enviado e salvo!`);
+                openReceiptModal(newTxId);
+            });
+        }
+
+        async function executeDeposit() {
+            const amount = parseFloat(document.getElementById('deposit-amount').value);
+            if (isNaN(amount) || amount <= 0) { showToast('Informe um valor válido'); return; }
+
+            state.balance += amount;
+            const newTx = {
+                id: Date.now(),
+                type: 'in',
+                title: 'Depósito recebido',
+                desc: 'Simulação via Pix',
+                value: amount,
+                date: 'Agora'
+            };
+            state.transactions.unshift(newTx);
+            await dbSaveReceipt(newTx);
+
+            document.getElementById('deposit-amount').value = '';
+            closeModal('modal-deposit');
+            renderUI();
+            showToast(`Depósito de ${formatBRL(amount)} concluído!`);
+        }
+
+        function executePayInvoice() {
+            if (state.invoice <= 0) { showToast('Sua fatura já está zerada!'); closeModal('modal-invoice'); return; }
+            if (state.invoice > state.balance) { showToast('Saldo insuficiente para pagar a fatura'); return; }
+
+            const paid = state.invoice;
+            requestPin('Pagar fatura', `Digite sua senha para pagar ${formatBRL(paid)}`, true, async () => {
+                state.balance -= paid;
+                state.invoice = 0;
+                const newTx = {
+                    id: Date.now(),
+                    type: 'out',
+                    title: 'Pagamento de fatura',
+                    desc: 'Cartão de crédito',
+                    value: paid,
+                    date: 'Agora'
+                };
+                state.transactions.unshift(newTx);
+                await dbSaveReceipt(newTx);
+
+                closeModal('modal-invoice');
+                renderUI();
+                showToast('Fatura paga e salva no histórico!');
+            });
+        }
+
+        function openBoxDeposit(boxName) {
+            showToast(`Caixinha "${boxName}" selecionada!`);
+        }
+
+        // ================= SISTEMA DE SENHA (PIN) =================
+        let enteredPin = '';
+        let pinSuccessCallback = null;
+
+        function requestPin(title, subtitle, allowCancel, onSuccess) {
+            enteredPin = '';
+            pinSuccessCallback = onSuccess;
+            document.getElementById('pin-title').textContent = title;
+            document.getElementById('pin-subtitle').textContent = subtitle;
+            document.getElementById('pin-error').textContent = '';
+            const cancelBtn = document.getElementById('pin-cancel-btn');
+            if (allowCancel) cancelBtn.classList.remove('hidden');
+            else cancelBtn.classList.add('hidden');
+            updatePinDots();
+            document.getElementById('pin-overlay').classList.remove('hidden');
+        }
+
+        function cancelPinModal() {
+            enteredPin = '';
+            pinSuccessCallback = null;
+            document.getElementById('pin-overlay').classList.add('hidden');
+        }
+
+        function updatePinDots() {
+            const dots = document.querySelectorAll('#pin-dots div');
+            dots.forEach((dot, idx) => {
+                if (idx < enteredPin.length) {
+                    dot.textContent = '•';
+                    dot.classList.add('border-nuPurple', 'text-nuPurple', 'bg-purple-50');
+                    dot.classList.remove('border-gray-200', 'bg-nuGray');
+                } else {
+                    dot.textContent = '';
+                    dot.classList.remove('border-nuPurple', 'text-nuPurple', 'bg-purple-50');
+                    dot.classList.add('border-gray-200', 'bg-nuGray');
+                }
+            });
+
+            const confirmBtn = document.getElementById('pin-confirm-btn');
+            if (confirmBtn) {
+                if (enteredPin.length === 4) {
+                    confirmBtn.classList.remove('opacity-50', 'pointer-events-none');
+                } else {
+                    confirmBtn.classList.add('opacity-50', 'pointer-events-none');
+                }
+            }
+        }
+
+        function pressPinKey(num) {
+            if (enteredPin.length >= 4) return;
+            enteredPin += num;
+            document.getElementById('pin-error').textContent = '';
+            updatePinDots();
+        }
+
+        function confirmPinAction() {
+            if (enteredPin.length !== 4) return;
+            const expectedPin = state.pin || '1234';
+            if (enteredPin === expectedPin) {
+                document.getElementById('pin-overlay').classList.add('hidden');
+                if (pinSuccessCallback) pinSuccessCallback();
+            } else {
+                enteredPin = '';
+                updatePinDots();
+                document.getElementById('pin-error').textContent = 'Senha incorreta. Tente novamente.';
+            }
+        }
+
+        function deletePinKey() {
+            if (enteredPin.length > 0) {
+                enteredPin = enteredPin.slice(0, -1);
+                updatePinDots();
+            }
+        }
+
+        // Inicialização
+        window.onload = async () => {
+            try {
+                await initReceiptsDB();
+                await syncStateWithDB();
+            } catch (e) {
+                console.warn('Usando armazenamento local padrão:', e);
+            }
+            renderUI();
+            requestPin('Digite sua senha', 'Senha padrão inicial: 1234', false, () => {
+                showToast(`Bem-vindo, ${state.userName}!`);
+            });
+        };
+    </script>
+</body>
+</html>
